@@ -8,7 +8,7 @@ describe('Simple Books API Tests', () => {
         message:"Welcome to the Simple Books API."
       })
     })
-    cy.request(baseUrl + "/status").then((response) => {
+    cy.request(`${baseUrl}/status`).then((response) => {
       expect(response).property('status').to.equal(200)
       expect(response).property('body').to.contain({
         status: "OK"

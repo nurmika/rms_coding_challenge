@@ -190,9 +190,63 @@ describe("Demo Blaze UI Tests", () => {
     cy.get(".sweet-alert .confirm").click();
   });
 
-  it("items by category should not intersect", () => {});
+  it("items by category should not intersect", () => {
+    cy.intercept("GET", "https://api.demoblaze.com/entries").as("home");
+    cy.intercept("POST", "https://api.demoblaze.com/pagination").as(
+      "pagination",
+    );
+    cy.intercept("POST", "https://api.demoblaze.com/bycat").as("bycat");
 
-  it("name and card info are required for purchase", () => {});
+    const allItemIds: number[] = [];
+    cy.wait("@home")
+      .its("response.body.Items")
+      .then((items: DemoBlazeItem[]) => {
+        expect(items.length > 0).to.be.true;
+        cy.log(`Loaded ${items.length} items`);
+        items.forEach((item) => allItemIds.push(item.id));
+      });
+    cy.get("#next2").should("be.visible").click();
+    cy.wait("@pagination")
+      .its("response.body.Items")
+      .then((items: DemoBlazeItem[]) => {
+        expect(items.length > 0).to.be.true;
+        cy.log(`Loaded ${items.length} items`);
+        items.forEach((item) => allItemIds.push(item.id));
+      });
+
+    // assert there are no more next pages
+    cy.get("#next2").should("not.be.visible");
+    const cats = ["phone", "notebook", "monitor"];
+    const idsForEachCat: number[] = [];
+    cats.forEach((cat) => {
+      cy.get(`[onclick="byCat('${cat}')"]`).click();
+
+      cy.wait("@bycat")
+        .its("response.body.Items")
+        .then((items: DemoBlazeItem[]) => {
+          expect(items.length > 0).to.be.true;
+          cy.log(`Loaded ${items.length} items`);
+          items.forEach((item) => idsForEachCat.push(item.id));
+        });
+    });
+
+    cy.then(() => {
+      const uniqueCatIds = new Set(idsForEachCat);
+
+      // uniqueness
+      expect(uniqueCatIds.size, "categories should not intersect").to.eq(
+        allItemIds.length,
+      );
+
+      // completeness
+      expect(
+        [...uniqueCatIds].sort(),
+        "each category contains exact same items as the homepage",
+      ).to.deep.equal(allItemIds.sort());
+    });
+  });
+
+  it("fail if name or card are filled in", () => {});
 
   it("loads images correctly", () => {});
 
@@ -242,3 +296,10 @@ const testorder = {
   month: "12",
   year: "2026",
 };
+
+interface DemoBlazeItem {
+  id: number;
+  title: string;
+  cat: string;
+  price: number;
+}

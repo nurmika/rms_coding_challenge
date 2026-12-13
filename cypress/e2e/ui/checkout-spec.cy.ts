@@ -3,7 +3,7 @@ describe("Demo Blaze UI Tests", () => {
     cy.visit("https://www.demoblaze.com/");
   });
 
-  it("test a full E2E checkout process, passes", () => {
+  it("test a full E2E checkout process", () => {
     // stub for alerts
     const alertStub = cy.stub();
     cy.on("window:alert", alertStub);
@@ -190,9 +190,11 @@ describe("Demo Blaze UI Tests", () => {
     cy.get(".sweet-alert .confirm").click();
   });
 
-  it("items by category should not intersect, passes", () => {});
+  it("items by category should not intersect", () => {});
 
-  it("name and card info are required for purchase, passes", () => {});
+  it("name and card info are required for purchase", () => {});
+
+  it("loads images correctly", () => {});
 
   it.skip("BUG-001: should not allow to place an empty order", () => {
     cy.intercept("POST", "https://api.demoblaze.com/check").as("check");

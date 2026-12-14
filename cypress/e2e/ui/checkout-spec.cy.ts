@@ -36,6 +36,7 @@ describe("Demo Blaze UI Tests", () => {
     cy.get("#signInModal")
       .should("be.visible")
       .should("have.class", "show")
+      .wait(DEFAULT_WAIT_TIME)
       .within(() => {
         cy.get("#sign-username").type(username).should("have.value", username);
         cy.get("#sign-password").type(password).should("have.value", password);
@@ -55,6 +56,7 @@ describe("Demo Blaze UI Tests", () => {
     cy.get("#logInModal")
       .should("be.visible")
       .should("have.class", "show")
+      .wait(DEFAULT_WAIT_TIME)
       .within(() => {
         cy.get("#loginusername").type(username).should("have.value", username);
         cy.get("#loginpassword").type(password).should("have.value", password);
@@ -279,7 +281,7 @@ describe("Demo Blaze UI Tests", () => {
     cy.get("#orderModal")
       .should("be.visible")
       .should("have.class", "show")
-      .wait(500)
+      .wait(DEFAULT_WAIT_TIME)
       .within(() => {
         cy.get("#name").type("QA Tester").should("have.value", "QA Tester");
       });
@@ -295,7 +297,7 @@ describe("Demo Blaze UI Tests", () => {
     cy.get("#orderModal")
       .should("be.visible")
       .should("have.class", "show")
-      .wait(500)
+      .wait(DEFAULT_WAIT_TIME)
       .within(() => {
         cy.get("#card")
           .type("1547 4891 8962 4981")
@@ -386,7 +388,7 @@ function fillInTheOrderForm(someOrder: Order = testorder) {
   cy.get("#orderModal")
     .should("be.visible")
     .should("have.class", "show")
-    .wait(500)
+    .wait(DEFAULT_WAIT_TIME)
     .within(() => {
       cy.get("#name").type(someOrder.name).should("have.value", someOrder.name);
       cy.get("#country")
@@ -425,6 +427,9 @@ function assertImagesLoadCorrectly(expectedItems: DemoBlazeItem[]) {
 }
 
 type Order = typeof testorder;
+
+// needed to make sure a window/modal renders first before we start typing
+const DEFAULT_WAIT_TIME = 500;
 
 const testorder = {
   name: "QA Tester",

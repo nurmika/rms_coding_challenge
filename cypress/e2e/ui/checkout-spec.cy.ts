@@ -64,87 +64,53 @@ describe("Demo Blaze UI Tests", () => {
     cy.wait("@login").its("response.statusCode").should("eq", 200);
     cy.get("#nameofuser").should("contain.text", username);
 
+    const addProductToCart = (
+      category: "phone" | "notebook" | "monitor",
+      productName: string,
+      returnHome = true,
+    ): Cypress.Chainable<number> => {
+      let price = 0;
+
+      cy.get(`[onclick="byCat('${category}')"]`).click();
+      cy.wait("@bycat").its("response.statusCode").should("eq", 200);
+      cy.get("#tbodyid").contains(productName).click();
+      cy.wait("@check").its("response.statusCode").should("eq", 200);
+      cy.wait("@view").its("response.statusCode").should("eq", 200);
+
+      cy.get(".price-container")
+        .should("contain.text", "$")
+        .invoke("text")
+        .then((rawText) => {
+          price = Number(rawText.match(/\$(\d+)/)?.[1]);
+        });
+
+      cy.get(".col-sm-12 > .btn").contains("Add to cart").click();
+      cy.wait("@addtocart")
+        .its("response.statusCode")
+        .should("eq", 200)
+        .then(() => {
+          expect(alertStub).to.be.calledWith("Product added.");
+          alertStub.resetHistory();
+        });
+
+      if (returnHome) {
+        cy.get("#nava").click();
+        cy.wait("@home").its("response.statusCode").should("eq", 200);
+      }
+
+      return cy.then(() => price);
+    };
     // 3. put any 3 items into basket
     cy.intercept("POST", "https://api.demoblaze.com/check").as("check");
     cy.intercept("POST", "https://api.demoblaze.com/view").as("view");
-    // add a phone to cart
-    cy.get(`[onclick="byCat('phone')"]`).click();
-    cy.wait("@bycat").its("response.statusCode").should("eq", 200);
-    cy.get("#tbodyid").contains("Iphone 6 32gb").click();
-    cy.wait("@check").its("response.statusCode").should("eq", 200);
-    cy.wait("@view").its("response.statusCode").should("eq", 200);
 
-    // store the prices for further control
     const prices: Record<string, number> = {};
 
-    cy.get(".price-container")
-      .should("contain.text", "$")
-      .invoke("text")
-      .then((rawText) => {
-        prices["p1"] = Number(rawText.match(/\$(\d+)/)?.[1]);
-      });
-
-    cy.get(".col-sm-12 > .btn").contains("Add to cart").click();
-    cy.wait("@addtocart")
-      .its("response.statusCode")
-      .should("eq", 200)
-      .then(() => {
-        expect(alertStub).to.be.calledWith("Product added.");
-        alertStub.resetHistory();
-      });
-
-    cy.get("#nava").click();
-    cy.wait("@home").its("response.statusCode").should("eq", 200);
-
-    // add an laptop to cart
-    cy.get(`[onclick="byCat('notebook')"]`).click();
-    cy.wait("@bycat").its("response.statusCode").should("eq", 200);
-    cy.get("#tbodyid").contains("MacBook air").click();
-    cy.wait("@check").its("response.statusCode").should("eq", 200);
-    cy.wait("@view").its("response.statusCode").should("eq", 200);
-
-    cy.get(".price-container")
-      .should("contain.text", "$")
-      .invoke("text")
-      .then((rawText) => {
-        prices["p2"] = Number(rawText.match(/\$(\d+)/)?.[1]);
-      });
-
-    cy.get(".col-sm-12 > .btn").contains("Add to cart").click();
-    cy.wait("@addtocart")
-      .its("response.statusCode")
-      .should("eq", 200)
-      .then(() => {
-        expect(alertStub).to.be.calledWith("Product added.");
-        alertStub.resetHistory();
-      });
-
-    cy.get("#nava").click();
-    cy.wait("@home").its("response.statusCode").should("eq", 200);
-
-    // add an monitor to cart
-    cy.get(`[onclick="byCat('monitor')"]`).click();
-    cy.wait("@bycat").its("response.statusCode").should("eq", 200);
-    cy.get("#tbodyid").contains("Apple monitor 24").click();
-    cy.wait("@check").its("response.statusCode").should("eq", 200);
-    cy.wait("@view").its("response.statusCode").should("eq", 200);
-
-    cy.get(".price-container")
-      .should("contain.text", "$")
-      .invoke("text")
-      .then((rawText) => {
-        cy.log(rawText);
-        prices["p3"] = Number(rawText.match(/\$(\d+)/)?.[1]);
-      });
-
-    cy.get(".col-sm-12 > .btn").contains("Add to cart").click();
-    cy.wait("@addtocart")
-      .its("response.statusCode")
-      .should("eq", 200)
-      .then(() => {
-        expect(alertStub).to.be.calledWith("Product added.");
-        alertStub.resetHistory();
-      });
+    addProductToCart("phone", "Iphone 6 32gb").then((p) => (prices.p1 = p));
+    addProductToCart("notebook", "MacBook air").then((p) => (prices.p2 = p));
+    addProductToCart("monitor", "Apple monitor 24", false).then(
+      (p) => (prices.p3 = p),
+    );
 
     // 4. verify the sum
     cy.get("#cartur").click();

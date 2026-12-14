@@ -89,8 +89,9 @@ Target: [https://simple-books-api.click/](https://simple-books-api.click/). The 
 - **Health & catalog contract:** `GET /status`, `GET /books`, and `GET /books/:bookId` verifying status codes, JSON `Content-Type`, required fields, data types, unique IDs, and optional fields (`isbn`).
 - **Query parameters & boundaries:** Positive filtering (`?type=fiction`, `?limit=2`) and invalid inputs (`?type=invalidType`, `?limit=25` -> `400`).
 - **Authentication & registration:** Dynamic client registration (`POST /api-clients` using `crypto.randomUUID()`), duplicate email rejection (`409`), and unauthorized access enforcement (`401`).
-- **Order CRUD lifecycle:** Dynamically selects an in-stock book, creates an order (`POST /orders`), verifies persistence (`GET`), updates `customerName` (`PATCH`), deletes the order (`DELETE`), and confirms removal (`404`).
+- **Order CRUD lifecycle:** Dynamically selects an in-stock book, creates an order (`POST /orders`), verifies listing (`GET /orders`) and retrieval (`GET /orders/:orderId`), updates `customerName` (`PATCH`), deletes the order (`DELETE`), and confirms removal (`404`).
 - **Negative lookups & stock rules:** Non-existent book ID (`404`) and ordering an out-of-stock book (`404`).
+- **Cross-client order isolation (negative):** Registers a second client, places an order under it, and verifies another authenticated client cannot access that order (`404`).
 
 ### API Observations
 

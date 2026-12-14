@@ -197,7 +197,20 @@ describe("Simple Books API Tests", () => {
       });
     });
 
-    // 3. fetch the order by order ID
+    // 3. fetch all orders of the authenticated user
+    cy.then(() => {
+      cy.request({
+        method: "GET",
+        url: `${baseUrl}/orders`,
+        headers: authHeader,
+      }).then((res) => {
+        expect(res.status).to.be.eq(200);
+        expect(res.body).to.be.an("array").and.have.length(1);
+        expect(res.body[0].id).to.be.eq(orderId);
+      });
+    });
+
+    // 4. fetch the order by order ID
     cy.then(() => {
       cy.request({
         method: "GET",
@@ -212,7 +225,7 @@ describe("Simple Books API Tests", () => {
       });
     });
 
-    // 4. Update the order (change the customer name)
+    // 5. Update the order (change the customer name)
     cy.then(() => {
       cy.request({
         method: "PATCH",
@@ -226,7 +239,7 @@ describe("Simple Books API Tests", () => {
       });
     });
 
-    // 5. verify the order was updated
+    // 6. verify the order was updated
     cy.then(() => {
       cy.request({
         method: "GET",
@@ -241,7 +254,7 @@ describe("Simple Books API Tests", () => {
       });
     });
 
-    // 6. delete the order
+    // 7. delete the order
     cy.then(() => {
       cy.request({
         method: "DELETE",
@@ -252,7 +265,7 @@ describe("Simple Books API Tests", () => {
       });
     });
 
-    // 7. confirm order is deleted
+    // 8. confirm order is deleted
     cy.then(() => {
       cy.request({
         method: "GET",
@@ -304,6 +317,55 @@ describe("Simple Books API Tests", () => {
         expect(res.body.error).to.be.eq(
           "This book is not in stock. Try again later.",
         );
+      });
+    });
+  });
+
+  it("fails to use valid token of a different user", () => {
+    // second user
+    const registeredEmail2 = `qa_${crypto.randomUUID().slice(0, 13)}@example.com`;
+    let accessToken2 = "";
+
+    cy.request("POST", `${baseUrl}/api-clients/`, {
+      clientName: "Cypress QA 2",
+      clientEmail: registeredEmail2,
+    }).then((res) => {
+      expect(res.status).to.eq(201);
+      expect(res.body.accessToken).to.be.a("string").and.not.be.empty;
+      accessToken2 = res.body.accessToken;
+    });
+
+    let orderId: string;
+
+    // place an order for the second user
+    cy.then(() => {
+      const authHeader2 = { Authorization: `Bearer ${accessToken2}` };
+      cy.request({
+        method: "POST",
+        url: `${baseUrl}/orders/`,
+        headers: authHeader2,
+        body: {
+          bookId: 1,
+          customerName: "QA Tester",
+        },
+      }).then((res) => {
+        expect(res.status).to.be.eq(201);
+        expect(res.body.created).to.be.true;
+        expect(res.body.orderId).to.be.a("string").and.not.to.be.empty;
+        orderId = res.body.orderId;
+      });
+    });
+
+    // try to access the order of second user with the first user (defined in before)
+    const authHeader = { Authorization: `Bearer ${accessToken}` };
+    cy.then(() => {
+      cy.request({
+        method: "GET",
+        url: `${baseUrl}/orders/${orderId}`,
+        headers: authHeader,
+        failOnStatusCode: false,
+      }).then((res) => {
+        expect(res.status).to.be.eq(404);
       });
     });
   });

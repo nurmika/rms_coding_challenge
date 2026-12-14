@@ -1,5 +1,7 @@
 # RMS Coding Challenge
 
+[![Cypress Tests](https://github.com/nurmika/rms_coding_challenge/actions/workflows/run_tests.yaml/badge.svg)](https://github.com/nurmika/rms_coding_challenge/actions/workflows/run_tests.yaml)
+
 Automated UI and API test suite built with **Cypress** and **TypeScript** for two publicly available demo targets, executed continuously via **GitHub Actions**.
 
 ## How to Run

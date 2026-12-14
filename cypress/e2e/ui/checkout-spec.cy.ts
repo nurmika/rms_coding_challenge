@@ -16,8 +16,6 @@ describe("Demo Blaze UI Tests", () => {
     cy.intercept("POST", "https://api.demoblaze.com/pagination").as(
       "pagination",
     );
-    cy.intercept("POST", "https://api.demoblaze.com/viewcart").as("viewcart");
-
     cy.visit("https://www.demoblaze.com/");
     cy.wait("@home").its("response.body.Items").as("initialItems");
   });
@@ -98,7 +96,7 @@ describe("Demo Blaze UI Tests", () => {
     cy.get("#nava").click();
     cy.wait("@home").its("response.statusCode").should("eq", 200);
 
-    // add an a laptop to cart
+    // add an laptop to cart
     cy.get(`[onclick="byCat('notebook')"]`).click();
     cy.wait("@bycat").its("response.statusCode").should("eq", 200);
     cy.get("#tbodyid").contains("MacBook air").click();
@@ -124,7 +122,7 @@ describe("Demo Blaze UI Tests", () => {
     cy.get("#nava").click();
     cy.wait("@home").its("response.statusCode").should("eq", 200);
 
-    // add an a monitor to cart
+    // add an monitor to cart
     cy.get(`[onclick="byCat('monitor')"]`).click();
     cy.wait("@bycat").its("response.statusCode").should("eq", 200);
     cy.get("#tbodyid").contains("Apple monitor 24").click();
@@ -156,8 +154,8 @@ describe("Demo Blaze UI Tests", () => {
 
     cy.then(() => {
       const sumBefore = prices["p1"] + prices["p2"] + prices["p3"];
-      cy.log(sumBefore.toString());
-      cy.get("#totalp").should("have.text", sumBefore.toString());
+      cy.log(String(sumBefore));
+      cy.get("#totalp").should("have.text", String(sumBefore));
     });
 
     // 5. remove one item
@@ -171,7 +169,7 @@ describe("Demo Blaze UI Tests", () => {
     cy.get("#tbodyid tr").should("have.length", 2);
     cy.then(() => {
       const sumAfter = prices["p1"] + prices["p2"];
-      cy.get("#totalp").should("have.text", sumAfter.toString());
+      cy.get("#totalp").should("have.text", String(sumAfter));
     });
 
     // 7. place the order
@@ -187,6 +185,12 @@ describe("Demo Blaze UI Tests", () => {
       "have.text",
       "Thank you for your purchase!",
     );
+    cy.then(() => {
+      const sumAfter = prices["p1"] + prices["p2"];
+      cy.get(".lead")
+        .should("contain.text", testorder.name)
+        .and("contain.text", `${String(sumAfter)} USD`);
+    });
     cy.get(".sweet-alert .confirm").click();
   });
 
@@ -228,7 +232,7 @@ describe("Demo Blaze UI Tests", () => {
 
       // uniqueness
       expect(uniqueCatIds.size, "categories should not intersect").to.eq(
-        allItemIds.length,
+        idsForEachCat.length,
       );
 
       // completeness
@@ -270,10 +274,12 @@ describe("Demo Blaze UI Tests", () => {
 
     cy.get("#orderModal button").contains("Purchase").click();
 
-    cy.wrap(alertStub).should(
-      "have.been.calledOnceWith",
-      "Please fill out Name and Creditcard.",
-    );
+    cy.wrap(alertStub)
+      .should(
+        "have.been.calledOnceWith",
+        "Please fill out Name and Creditcard.",
+      )
+      .then(() => alertStub.resetHistory());
     cy.get(".sweet-alert").should("not.exist");
     cy.get("#orderModal").should("be.visible");
 
@@ -281,15 +287,18 @@ describe("Demo Blaze UI Tests", () => {
     cy.get("#orderModal")
       .should("be.visible")
       .should("have.class", "show")
-      .wait(DEFAULT_WAIT_TIME)
       .within(() => {
         cy.get("#name").type("QA Tester").should("have.value", "QA Tester");
       });
 
-    cy.wrap(alertStub).should(
-      "have.been.calledOnceWith",
-      "Please fill out Name and Creditcard.",
-    );
+    cy.get("#orderModal button").contains("Purchase").click();
+    cy.wrap(alertStub)
+      .should(
+        "have.been.calledOnceWith",
+        "Please fill out Name and Creditcard.",
+      )
+      .then(() => alertStub.resetHistory());
+
     cy.get(".sweet-alert").should("not.exist");
     cy.get("#orderModal").should("be.visible");
 
@@ -297,19 +306,145 @@ describe("Demo Blaze UI Tests", () => {
     cy.get("#orderModal")
       .should("be.visible")
       .should("have.class", "show")
-      .wait(DEFAULT_WAIT_TIME)
       .within(() => {
+        cy.get("#name").clear();
         cy.get("#card")
           .type("1547 4891 8962 4981")
           .should("have.value", "1547 4891 8962 4981");
       });
 
-    cy.wrap(alertStub).should(
-      "have.been.calledOnceWith",
-      "Please fill out Name and Creditcard.",
-    );
+    cy.get("#orderModal button").contains("Purchase").click();
+    cy.wrap(alertStub)
+      .should(
+        "have.been.calledOnceWith",
+        "Please fill out Name and Creditcard.",
+      )
+      .then(() => alertStub.resetHistory());
     cy.get(".sweet-alert").should("not.exist");
     cy.get("#orderModal").should("be.visible");
+  });
+
+  it("fails to login with wrong user or non-exiting user", () => {
+    // stub for alerts
+    const alertStub = cy.stub();
+    cy.on("window:alert", alertStub);
+
+    // 1. create an account
+    const username = `testuser_${crypto.randomUUID().slice(0, 8)}`;
+    const password = "password";
+
+    cy.get("#signin2").click();
+    cy.get("#signInModal")
+      .should("be.visible")
+      .should("have.class", "show")
+      .wait(DEFAULT_WAIT_TIME)
+      .within(() => {
+        cy.get("#sign-username").type(username).should("have.value", username);
+        cy.get("#sign-password").type(password).should("have.value", password);
+        cy.get("button").contains("Sign up").click();
+
+        cy.wait("@signup")
+          .its("response.statusCode")
+          .should("eq", 200)
+          .then(() => {
+            expect(alertStub).to.be.calledWith("Sign up successful.");
+            alertStub.resetHistory();
+          });
+      });
+
+    // 2. login with wrong username
+    cy.get("#login2").click();
+
+    cy.get("#logInModal")
+      .should("be.visible")
+      .should("have.class", "show")
+      .wait(DEFAULT_WAIT_TIME)
+      .within(() => {
+        cy.get("#loginusername")
+          .type(`${username}_wrong`)
+          .should("have.value", `${username}_wrong`);
+        cy.get("#loginpassword").type(password).should("have.value", password);
+        cy.get("button").contains("Log in").click();
+      });
+
+    cy.wait("@login").its("response.statusCode").should("eq", 200);
+    cy.wrap(alertStub)
+      .should("have.be.calledOnceWith", "User does not exist.")
+      .then(() => alertStub.resetHistory());
+
+    // 3. login with wrong password
+    cy.get("#logInModal")
+      .should("be.visible")
+      .should("have.class", "show")
+      .within(() => {
+        cy.get("#loginusername")
+          .clear()
+          .type(username)
+          .should("have.value", username);
+        cy.get("#loginpassword")
+          .clear()
+          .type(`${password}_wrong`)
+          .should("have.value", `${password}_wrong`);
+        cy.get("button").contains("Log in").click();
+      });
+
+    cy.wait("@login").its("response.statusCode").should("eq", 200);
+    cy.wrap(alertStub)
+      .should("have.be.calledOnceWith", "Wrong password.")
+      .then(() => alertStub.resetHistory());
+  });
+
+  it("fails to sign in if user already exists", () => {
+    // stub for alerts
+    const alertStub = cy.stub();
+    cy.on("window:alert", alertStub);
+
+    // 1. create an account
+    const username = `testuser_${crypto.randomUUID().slice(0, 8)}`;
+    const password = "password";
+
+    cy.get("#signin2").click();
+    cy.get("#signInModal")
+      .should("be.visible")
+      .should("have.class", "show")
+      .wait(DEFAULT_WAIT_TIME)
+      .within(() => {
+        cy.get("#sign-username").type(username).should("have.value", username);
+        cy.get("#sign-password").type(password).should("have.value", password);
+        cy.get("button").contains("Sign up").click();
+
+        cy.wait("@signup")
+          .its("response.statusCode")
+          .should("eq", 200)
+          .then(() => {
+            expect(alertStub).to.be.calledWith("Sign up successful.");
+            alertStub.resetHistory();
+          });
+      });
+
+    cy.wait(DEFAULT_WAIT_TIME);
+    // 2. try to create an account with the same username
+    cy.get("#signin2").click();
+    cy.get("#signInModal")
+      .should("be.visible")
+      .should("have.class", "show")
+      .wait(DEFAULT_WAIT_TIME)
+      .within(() => {
+        cy.get("#sign-username")
+          .clear()
+          .type(username)
+          .should("have.value", username);
+        cy.get("#sign-password")
+          .clear()
+          .type(password)
+          .should("have.value", password);
+        cy.get("button").contains("Sign up").click();
+
+        cy.wait("@signup").then(() => {
+          expect(alertStub).to.be.calledWith("This user already exist.");
+          alertStub.resetHistory();
+        });
+      });
   });
 
   it("loads images correctly", () => {
@@ -379,7 +514,6 @@ describe("Demo Blaze UI Tests", () => {
     cy.get("#orderModal button").contains("Purchase").click();
 
     // expected behavior: either the submit button should be disabled or it should not succeed.
-    cy.get("#orderModal button").contains("Purchase").click();
     cy.get(".sweet-alert > h2").should("not.exist");
   });
 });

@@ -43,7 +43,7 @@ Target: [https://www.demoblaze.com/index.html](https://www.demoblaze.com/index.h
 - **Image loading:** Verifies all catalog product images load cleanly (`complete === true`, `naturalWidth > 0`) across all pages.
 - **Carousel navigation:** Verifies forward/backward navigation and wrap-around across all slides.
 - **Form validation (negative):** Verifies order submission is blocked when required fields (`Name` / `Credit card`) are empty.
-- - **Authentication validation (negative):** Verifies duplicate signup (`"This user already exist."`), non-existent user login (`"User does not exist."`), and wrong-password login (`"Wrong password."`) are rejected.
+- **Authentication validation (negative):** Verifies duplicate signup (`"This user already exist."`), non-existent user login (`"User does not exist."`), and wrong-password login (`"Wrong password."`) are rejected.
 
 ### Bugs Found
 

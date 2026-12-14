@@ -324,7 +324,7 @@ describe("Demo Blaze UI Tests", () => {
     cy.get("#orderModal").should("be.visible");
   });
 
-  it("fails to login with wrong user or non-exiting user", () => {
+  it("fails to login with wrong password or non-existing user", () => {
     // stub for alerts
     const alertStub = cy.stub();
     cy.on("window:alert", alertStub);
@@ -369,7 +369,7 @@ describe("Demo Blaze UI Tests", () => {
 
     cy.wait("@login").its("response.statusCode").should("eq", 200);
     cy.wrap(alertStub)
-      .should("have.be.calledOnceWith", "User does not exist.")
+      .should("have.been.calledOnceWith", "User does not exist.")
       .then(() => alertStub.resetHistory());
 
     // 3. login with wrong password
@@ -390,11 +390,11 @@ describe("Demo Blaze UI Tests", () => {
 
     cy.wait("@login").its("response.statusCode").should("eq", 200);
     cy.wrap(alertStub)
-      .should("have.be.calledOnceWith", "Wrong password.")
+      .should("have.been.calledOnceWith", "Wrong password.")
       .then(() => alertStub.resetHistory());
   });
 
-  it("fails to sign in if user already exists", () => {
+  it("fails to sign up if user already exists", () => {
     // stub for alerts
     const alertStub = cy.stub();
     cy.on("window:alert", alertStub);
